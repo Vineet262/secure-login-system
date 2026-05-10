@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Two-Factor Authentication{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <div class="auth-logo">
+    <div class="logo-icon">📱</div>
+    <h1 class="logo-text">SecureAuth</h1>
+    <p class="logo-sub">Two-Factor Verification</p>
+  </div>
+
+  <h2 class="auth-title">Verify Your Identity</h2>
+  <p class="auth-subtitle">Enter the 6-digit code from your authenticator app</p>
+
+  {% if errors.code %}
+  <div class="alert alert-danger" role="alert">
+    <span>⚠️</span> {{ errors.code }}
+  </div>
+  {% endif %}
+
+  <form id="tfaForm" method="POST" action="{{ url_for('verify_2fa') }}" novalidate>
+    <div class="field-group">
+      <label for="totp-code" class="field-label">Authentication Code</label>
+      <div class="input-wrapper">
+        <span class="input-icon">🔢</span>
+        <input
+          id="totp-code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          class="field-input otp-input"
+          placeholder="000000"
+          autocomplete="one-time-code"
+          required
+          autofocus
+          aria-label="6-digit authentication code"
+        />
+      </div>
+    </div>
+
+    <button id="tfaBtn" type="submit" class="btn-primary">
+      <span class="btn-text">Verify Code</span>
+      <span class="btn-spinner hidden" aria-hidden="true"></span>
+    </button>
+  </form>
+
+  <div class="tfa-info">
+    <div class="tfa-tip">
+      <span class="tfa-tip-icon">⏱️</span>
+      <span>Codes refresh every <strong>30 seconds</strong></span>
+    </div>
+    <div class="tfa-tip">
+      <span class="tfa-tip-icon">📲</span>
+      <span>Use <strong>Google Authenticator</strong> or <strong>Authy</strong></span>
+    </div>
+  </div>
+
+  <p class="auth-footer">
+    <a href="{{ url_for('login') }}" class="auth-link">← Back to login</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Auto-submit when 6 digits entered
+document.getElementById('totp-code').addEventListener('input', function() {
+  this.value = this.value.replace(/\D/g, '').slice(0, 6);
+  if (this.value.length === 6) {
+    const btn = document.getElementById('tfaBtn');
+    btn.querySelector('.btn-text').classList.add('hidden');
+    btn.querySelector('.btn-spinner').classList.remove('hidden');
+    btn.disabled = true;
+    document.getElementById('tfaForm').submit();
+  }
+});
+</script>
+{% endblock %}

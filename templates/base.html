@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}SecureAuth{% endblock %} — SecureAuth</title>
+  <meta name="description" content="{% block meta_desc %}Enterprise-grade secure authentication system with bcrypt hashing and optional 2FA.{% endblock %}"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}"/>
+</head>
+<body>
+  <!-- Animated background orbs -->
+  <div class="bg-orbs" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" role="alert" aria-live="polite">
+    {% for cat, msg in messages %}
+    <div class="flash flash-{{ cat }}">
+      <span class="flash-icon">
+        {% if cat == 'success' %}✅{% elif cat == 'warning' %}⚠️{% elif cat == 'info' %}ℹ️{% else %}❌{% endif %}
+      </span>
+      <span>{{ msg }}</span>
+      <button class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">×</button>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <!-- Main content -->
+  <main class="main-wrapper">
+    {% block content %}{% endblock %}
+  </main>
+
+  <script>
+    // Auto-dismiss flash messages after 4 s
+    document.querySelectorAll('.flash').forEach(el => {
+      setTimeout(() => el.style.opacity = '0', 4000);
+      setTimeout(() => el.remove(),           4500);
+    });
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

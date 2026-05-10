@@ -1,0 +1,6 @@
+flask>=3.0.0
+flask-bcrypt>=1.0.1
+flask-session>=0.8.0
+pyotp>=2.9.0
+qrcode>=8.0
+pillow>=10.0.0

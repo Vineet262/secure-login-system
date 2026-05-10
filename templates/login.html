@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Sign In{% endblock %}
+{% block meta_desc %}Sign in to your SecureAuth account with encrypted credentials and optional 2FA protection.{% endblock %}
+
+{% block content %}
+<div class="auth-card">
+  <!-- Logo -->
+  <div class="auth-logo">
+    <div class="logo-icon">🔐</div>
+    <h1 class="logo-text">SecureAuth</h1>
+    <p class="logo-sub">Enterprise-grade authentication</p>
+  </div>
+
+  <h2 class="auth-title">Welcome Back</h2>
+  <p class="auth-subtitle">Sign in to your secure account</p>
+
+  {% if errors.general %}
+  <div class="alert alert-danger" role="alert">
+    <span>⚠️</span> {{ errors.general }}
+  </div>
+  {% endif %}
+
+  <form id="loginForm" method="POST" action="{{ url_for('login') }}" novalidate>
+    <!-- Username -->
+    <div class="field-group {% if errors.username %}field-error{% endif %}">
+      <label for="username" class="field-label">Username</label>
+      <div class="input-wrapper">
+        <span class="input-icon">👤</span>
+        <input
+          id="username"
+          name="username"
+          type="text"
+          class="field-input"
+          placeholder="Enter your username"
+          autocomplete="username"
+          required
+          maxlength="30"
+          value="{{ request.form.get('username', '') }}"
+          aria-describedby="username-err"
+        />
+      </div>
+      {% if errors.username %}
+      <p id="username-err" class="field-msg field-msg-error">{{ errors.username }}</p>
+      {% endif %}
+    </div>
+
+    <!-- Password -->
+    <div class="field-group {% if errors.password %}field-error{% endif %}">
+      <label for="password" class="field-label">Password</label>
+      <div class="input-wrapper">
+        <span class="input-icon">🔒</span>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          class="field-input"
+          placeholder="Enter your password"
+          autocomplete="current-password"
+          required
+          aria-describedby="password-err"
+        />
+        <button type="button" class="toggle-pw" onclick="togglePw('password', this)" aria-label="Show/hide password">👁</button>
+      </div>
+      {% if errors.password %}
+      <p id="password-err" class="field-msg field-msg-error">{{ errors.password }}</p>
+      {% endif %}
+    </div>
+
+    <button id="loginBtn" type="submit" class="btn-primary">
+      <span class="btn-text">Sign In</span>
+      <span class="btn-spinner hidden" aria-hidden="true"></span>
+    </button>
+  </form>
+
+  <div class="auth-divider"><span>or</span></div>
+
+  <p class="auth-footer">
+    Don't have an account?
+    <a href="{{ url_for('register') }}" class="auth-link">Create one free</a>
+  </p>
+
+  <!-- Security badges -->
+  <div class="security-badges">
+    <span class="badge">🔑 bcrypt encrypted</span>
+    <span class="badge">🛡️ Rate limited</span>
+    <span class="badge">📱 2FA ready</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+}
+
+document.getElementById('loginForm').addEventListener('submit', function() {
+  const btn = document.getElementById('loginBtn');
+  btn.querySelector('.btn-text').classList.add('hidden');
+  btn.querySelector('.btn-spinner').classList.remove('hidden');
+  btn.disabled = true;
+});
+</script>
+{% endblock %}

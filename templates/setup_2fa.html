@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Setup Two-Factor Auth{% endblock %}
+
+{% block content %}
+<div class="auth-card auth-card-wide">
+  <div class="auth-logo">
+    <div class="logo-icon">📱</div>
+    <h1 class="logo-text">Setup 2FA</h1>
+    <p class="logo-sub">Time-based One-Time Password (TOTP)</p>
+  </div>
+
+  <h2 class="auth-title">{{ 'Reconfigure' if enabled else 'Enable' }} Two-Factor Auth</h2>
+  <p class="auth-subtitle">Scan the QR code with your authenticator app, then confirm with a code</p>
+
+  <!-- Steps -->
+  <div class="steps">
+    <div class="step">
+      <div class="step-num">1</div>
+      <div class="step-body">
+        <p class="step-title">Install an Authenticator App</p>
+        <p class="step-desc">Use <strong>Google Authenticator</strong>, <strong>Authy</strong>, or any TOTP app</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">2</div>
+      <div class="step-body">
+        <p class="step-title">Scan the QR Code</p>
+        <p class="step-desc">Open your app and scan the code below</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-num">3</div>
+      <div class="step-body">
+        <p class="step-title">Enter the 6-Digit Code</p>
+        <p class="step-desc">Type the code your app generates to confirm</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Code -->
+  <div class="qr-container">
+    <img src="data:image/png;base64,{{ qr_b64 }}" alt="TOTP QR Code" class="qr-image" width="200" height="200"/>
+    <p class="qr-caption">Can't scan? Use this secret key manually:</p>
+    <div class="secret-key">
+      <code id="secretKey">{{ secret }}</code>
+      <button class="copy-btn" onclick="copySecret()" title="Copy secret" aria-label="Copy secret key">📋</button>
+    </div>
+  </div>
+
+  {% if errors.code %}
+  <div class="alert alert-danger" role="alert">
+    <span>⚠️</span> {{ errors.code }}
+  </div>
+  {% endif %}
+
+  <form id="setup2faForm" method="POST" action="{{ url_for('setup_2fa') }}" novalidate>
+    <div class="field-group">
+      <label for="setup-code" class="field-label">Verification Code</label>
+      <div class="input-wrapper">
+        <span class="input-icon">🔢</span>
+        <input
+          id="setup-code"
+          name="code"
+          type="text"
+          inputmode="numeric"
+          pattern="[0-9]{6}"
+          maxlength="6"
+          class="field-input otp-input"
+          placeholder="000000"
+          autocomplete="one-time-code"
+          required
+          autofocus
+          aria-label="6-digit TOTP code"
+        />
+      </div>
+    </div>
+
+    <button id="setup2faBtn" type="submit" class="btn-primary">
+      <span class="btn-text">{{ 'Reconfigure' if enabled else 'Activate' }} 2FA</span>
+      <span class="btn-spinner hidden" aria-hidden="true"></span>
+    </button>
+  </form>
+
+  <p class="auth-footer">
+    <a href="{{ url_for('dashboard') }}" class="auth-link">← Back to Dashboard</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copySecret() {
+  navigator.clipboard.writeText(document.getElementById('secretKey').textContent)
+    .then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = '✅';
+      setTimeout(() => btn.textContent = '📋', 2000);
+    });
+}
+
+document.getElementById('setup-code').addEventListener('input', function() {
+  this.value = this.value.replace(/\D/g, '').slice(0, 6);
+});
+
+document.getElementById('setup2faForm').addEventListener('submit', function() {
+  const btn = document.getElementById('setup2faBtn');
+  btn.querySelector('.btn-text').classList.add('hidden');
+  btn.querySelector('.btn-spinner').classList.remove('hidden');
+  btn.disabled = true;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="dashboard-wrap">
+
+  <!-- Topbar -->
+  <header class="dash-topbar">
+    <div class="dash-brand">
+      <span class="dash-brand-icon">🔐</span>
+      <span class="dash-brand-name">SecureAuth</span>
+    </div>
+    <div class="dash-topbar-right">
+      <span class="dash-greeting">Hello, <strong>{{ user['username'] }}</strong> 👋</span>
+      <a href="{{ url_for('logout') }}" class="btn-logout" id="logoutBtn">
+        <span>Sign Out</span> 🚪
+      </a>
+    </div>
+  </header>
+
+  <!-- Hero stat cards -->
+  <section class="dash-cards" aria-label="Account overview">
+    <div class="dash-card dash-card-primary">
+      <div class="dash-card-icon">👤</div>
+      <div class="dash-card-body">
+        <p class="dash-card-label">Account</p>
+        <p class="dash-card-value">{{ user['username'] }}</p>
+        <p class="dash-card-sub">{{ user['email'] }}</p>
+      </div>
+    </div>
+
+    <div class="dash-card dash-card-green">
+      <div class="dash-card-icon">🕐</div>
+      <div class="dash-card-body">
+        <p class="dash-card-label">Last Login</p>
+        <p class="dash-card-value" style="font-size:1rem;">
+          {{ user['last_login'] or 'First session' }}
+        </p>
+        <p class="dash-card-sub">UTC time</p>
+      </div>
+    </div>
+
+    <div class="dash-card {% if user['totp_enabled'] %}dash-card-cyan{% else %}dash-card-amber{% endif %}">
+      <div class="dash-card-icon">{{ '📱' if user['totp_enabled'] else '⚠️' }}</div>
+      <div class="dash-card-body">
+        <p class="dash-card-label">Two-Factor Auth</p>
+        <p class="dash-card-value">{{ 'Enabled' if user['totp_enabled'] else 'Disabled' }}</p>
+        <p class="dash-card-sub">{{ 'TOTP secured' if user['totp_enabled'] else 'Recommended: enable 2FA' }}</p>
+      </div>
+    </div>
+
+    <div class="dash-card dash-card-purple">
+      <div class="dash-card-icon">📅</div>
+      <div class="dash-card-body">
+        <p class="dash-card-label">Member Since</p>
+        <p class="dash-card-value" style="font-size:1rem;">{{ user['created_at'][:10] }}</p>
+        <p class="dash-card-sub">UTC time</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2FA management + recent logins -->
+  <section class="dash-grid">
+
+    <!-- 2FA Panel -->
+    <div class="panel">
+      <h2 class="panel-title">🔒 Security Settings</h2>
+
+      {% if user['totp_enabled'] %}
+      <div class="status-pill status-ok">
+        <span>✅</span> Two-Factor Authentication is <strong>active</strong>
+      </div>
+      <p class="panel-desc">Your account is protected with a time-based one-time password (TOTP). Each login requires your authenticator app.</p>
+      <div class="panel-actions">
+        <a href="{{ url_for('setup_2fa') }}" class="btn-secondary" id="reconfigureBtn">🔄 Reconfigure 2FA</a>
+        <form method="POST" action="{{ url_for('disable_2fa') }}" onsubmit="return confirm('Disable 2FA? Your account will be less secure.');">
+          <button id="disable2faBtn" type="submit" class="btn-danger">🗑 Disable 2FA</button>
+        </form>
+      </div>
+      {% else %}
+      <div class="status-pill status-warn">
+        <span>⚠️</span> Two-Factor Authentication is <strong>not enabled</strong>
+      </div>
+      <p class="panel-desc">Enabling 2FA adds a powerful second layer of protection. Even if your password is compromised, attackers cannot access your account.</p>
+      <div class="panel-actions">
+        <a href="{{ url_for('setup_2fa') }}" class="btn-primary btn-primary-sm" id="enable2faBtn">📱 Enable 2FA Now</a>
+      </div>
+      {% endif %}
+
+      <!-- Security checklist -->
+      <div class="checklist">
+        <h3 class="checklist-title">Security Checklist</h3>
+        <ul class="checklist-list">
+          <li class="chk-item chk-done">✅ Password is bcrypt hashed</li>
+          <li class="chk-item chk-done">✅ SQL injection protected</li>
+          <li class="chk-item chk-done">✅ Session-based authentication</li>
+          <li class="chk-item chk-done">✅ Rate limiting on login</li>
+          <li class="chk-item {{ 'chk-done' if user['totp_enabled'] else 'chk-todo' }}">
+            {{ '✅' if user['totp_enabled'] else '☐' }} Two-Factor Authentication
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Recent Login Activity -->
+    <div class="panel">
+      <h2 class="panel-title">📊 Recent Login Activity</h2>
+      {% if recent %}
+      <div class="activity-list">
+        {% for attempt in recent %}
+        <div class="activity-item {{ 'activity-ok' if attempt['success'] else 'activity-fail' }}">
+          <div class="activity-icon">{{ '✅' if attempt['success'] else '❌' }}</div>
+          <div class="activity-body">
+            <p class="activity-status">{{ 'Successful login' if attempt['success'] else 'Failed attempt' }}</p>
+            <p class="activity-meta">{{ attempt['attempted_at'] }} UTC &nbsp;·&nbsp; IP: {{ attempt['ip_address'] }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <p>No login activity recorded yet.</p>
+      </div>
+      {% endif %}
+    </div>
+
+  </section>
+</div>
+{% endblock %}

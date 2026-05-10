@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+{% block title %}Create Account{% endblock %}
+{% block meta_desc %}Register a new SecureAuth account with secure hashed password storage.{% endblock %}
+
+{% block content %}
+<div class="auth-card auth-card-wide">
+  <div class="auth-logo">
+    <div class="logo-icon">🔐</div>
+    <h1 class="logo-text">SecureAuth</h1>
+    <p class="logo-sub">Enterprise-grade authentication</p>
+  </div>
+
+  <h2 class="auth-title">Create Account</h2>
+  <p class="auth-subtitle">Join with military-grade encryption</p>
+
+  {% if errors.general %}
+  <div class="alert alert-danger" role="alert">
+    <span>⚠️</span> {{ errors.general }}
+  </div>
+  {% endif %}
+
+  <form id="registerForm" method="POST" action="{{ url_for('register') }}" novalidate>
+
+    <!-- Username -->
+    <div class="field-group {% if errors.username %}field-error{% endif %}">
+      <label for="reg-username" class="field-label">Username</label>
+      <div class="input-wrapper">
+        <span class="input-icon">👤</span>
+        <input id="reg-username" name="username" type="text" class="field-input"
+               placeholder="3–30 chars, letters/digits/_"
+               autocomplete="username" required maxlength="30"
+               value="{{ form.get('username','') }}"
+               aria-describedby="reg-username-err"
+               oninput="liveValidateUsername(this)"/>
+      </div>
+      <p id="reg-username-err" class="field-msg {% if errors.username %}field-msg-error{% endif %}">
+        {{ errors.username or '' }}
+      </p>
+    </div>
+
+    <!-- Email -->
+    <div class="field-group {% if errors.email %}field-error{% endif %}">
+      <label for="reg-email" class="field-label">Email Address</label>
+      <div class="input-wrapper">
+        <span class="input-icon">✉️</span>
+        <input id="reg-email" name="email" type="email" class="field-input"
+               placeholder="you@example.com"
+               autocomplete="email" required
+               value="{{ form.get('email','') }}"
+               aria-describedby="reg-email-err"/>
+      </div>
+      <p id="reg-email-err" class="field-msg {% if errors.email %}field-msg-error{% endif %}">
+        {{ errors.email or '' }}
+      </p>
+    </div>
+
+    <!-- Password -->
+    <div class="field-group {% if errors.password %}field-error{% endif %}">
+      <label for="reg-password" class="field-label">Password</label>
+      <div class="input-wrapper">
+        <span class="input-icon">🔒</span>
+        <input id="reg-password" name="password" type="password" class="field-input"
+               placeholder="Create a strong password"
+               autocomplete="new-password" required
+               aria-describedby="reg-password-err pw-strength"
+               oninput="updateStrength(this.value)"/>
+        <button type="button" class="toggle-pw" onclick="togglePw('reg-password', this)" aria-label="Toggle password visibility">👁</button>
+      </div>
+      {% if errors.password %}
+      <p id="reg-password-err" class="field-msg field-msg-error">{{ errors.password }}</p>
+      {% endif %}
+
+      <!-- Strength meter -->
+      <div id="pw-strength" class="strength-bar-wrap" aria-live="polite">
+        <div class="strength-bar">
+          <div id="strength-fill" class="strength-fill"></div>
+        </div>
+        <span id="strength-label" class="strength-label">Enter a password</span>
+      </div>
+
+      <!-- Requirements checklist -->
+      <ul class="pw-checklist" aria-label="Password requirements">
+        <li id="chk-len"   class="chk">✗ At least 8 characters</li>
+        <li id="chk-upper" class="chk">✗ One uppercase letter</li>
+        <li id="chk-lower" class="chk">✗ One lowercase letter</li>
+        <li id="chk-digit" class="chk">✗ One digit</li>
+        <li id="chk-sym"   class="chk">✗ One special character</li>
+      </ul>
+    </div>
+
+    <!-- Confirm Password -->
+    <div class="field-group {% if errors.confirm %}field-error{% endif %}">
+      <label for="reg-confirm" class="field-label">Confirm Password</label>
+      <div class="input-wrapper">
+        <span class="input-icon">✅</span>
+        <input id="reg-confirm" name="confirm" type="password" class="field-input"
+               placeholder="Repeat your password"
+               autocomplete="new-password" required
+               aria-describedby="reg-confirm-err"
+               oninput="checkMatch()"/>
+        <button type="button" class="toggle-pw" onclick="togglePw('reg-confirm', this)" aria-label="Toggle password visibility">👁</button>
+      </div>
+      <p id="reg-confirm-err" class="field-msg {% if errors.confirm %}field-msg-error{% endif %}">
+        {{ errors.confirm or '' }}
+      </p>
+    </div>
+
+    <button id="regBtn" type="submit" class="btn-primary">
+      <span class="btn-text">Create Account</span>
+      <span class="btn-spinner hidden" aria-hidden="true"></span>
+    </button>
+  </form>
+
+  <div class="auth-divider"><span>or</span></div>
+  <p class="auth-footer">
+    Already have an account?
+    <a href="{{ url_for('login') }}" class="auth-link">Sign in</a>
+  </p>
+
+  <div class="security-badges">
+    <span class="badge">🔑 bcrypt hashed</span>
+    <span class="badge">🛡️ SQL-safe</span>
+    <span class="badge">📱 2FA optional</span>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+}
+
+function setChk(id, ok) {
+  const el = document.getElementById(id);
+  el.textContent = (ok ? '✓ ' : '✗ ') + el.textContent.slice(2);
+  el.classList.toggle('chk-ok', ok);
+}
+
+function updateStrength(pw) {
+  const fill  = document.getElementById('strength-fill');
+  const label = document.getElementById('strength-label');
+  let score = 0;
+  const checks = {
+    len:   pw.length >= 8,
+    upper: /[A-Z]/.test(pw),
+    lower: /[a-z]/.test(pw),
+    digit: /\d/.test(pw),
+    sym:   /[^a-zA-Z0-9]/.test(pw),
+  };
+  Object.values(checks).forEach(v => { if (v) score++; });
+
+  setChk('chk-len',   checks.len);
+  setChk('chk-upper', checks.upper);
+  setChk('chk-lower', checks.lower);
+  setChk('chk-digit', checks.digit);
+  setChk('chk-sym',   checks.sym);
+
+  const levels = ['', 'Very Weak', 'Weak', 'Fair', 'Strong', 'Very Strong'];
+  const colors = ['', '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4'];
+  fill.style.width  = (score * 20) + '%';
+  fill.style.background = colors[score];
+  label.textContent = levels[score] || 'Enter a password';
+  label.style.color = colors[score] || '#94a3b8';
+}
+
+function checkMatch() {
+  const pw  = document.getElementById('reg-password').value;
+  const cf  = document.getElementById('reg-confirm').value;
+  const err = document.getElementById('reg-confirm-err');
+  const grp = document.getElementById('reg-confirm').closest('.field-group');
+  if (cf && pw !== cf) {
+    err.textContent = 'Passwords do not match.';
+    err.className   = 'field-msg field-msg-error';
+    grp.classList.add('field-error');
+  } else if (cf) {
+    err.textContent = '✓ Passwords match!';
+    err.className   = 'field-msg field-msg-ok';
+    grp.classList.remove('field-error');
+  }
+}
+
+function liveValidateUsername(inp) {
+  const ok  = /^[a-zA-Z0-9_]{3,30}$/.test(inp.value);
+  const err = document.getElementById('reg-username-err');
+  const grp = inp.closest('.field-group');
+  if (inp.value && !ok) {
+    err.textContent = 'Username must be 3–30 chars (letters, digits, _).';
+    err.className   = 'field-msg field-msg-error';
+    grp.classList.add('field-error');
+  } else if (inp.value && ok) {
+    err.textContent = '✓ Looks good!';
+    err.className   = 'field-msg field-msg-ok';
+    grp.classList.remove('field-error');
+  }
+}
+
+document.getElementById('registerForm').addEventListener('submit', function(e) {
+  const btn = document.getElementById('regBtn');
+  btn.querySelector('.btn-text').classList.add('hidden');
+  btn.querySelector('.btn-spinner').classList.remove('hidden');
+  btn.disabled = true;
+});
+</script>
+{% endblock %}
