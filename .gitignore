@@ -13,6 +13,8 @@ env/
 
 # Database (contains real user data — never commit)
 *.db
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 
